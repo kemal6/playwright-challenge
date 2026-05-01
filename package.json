@@ -1,0 +1,23 @@
+{
+  "name": "test_automation_solution",
+  "version": "1.0.0",
+  "description": "End-to-end test suite for the [QA Assessment registration form](https://qa-assessment.pages.dev/), built with **Playwright**, **TypeScript**, and the **Page Object Model** pattern.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "test:debug": "playwright test --debug"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "typescript": "^6.0.3"
+  }
+}

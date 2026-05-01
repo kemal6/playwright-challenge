@@ -1,0 +1,20 @@
+{
+  "validUser": {
+    "firstName": "John",
+    "lastName": "Smith",
+    "email": "john.smith@example.com",
+    "password": "P@ssw0rd123"
+  },
+  "invalidUser": {
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@test.com",
+    "password": "A1!"
+  },
+  "existingUser": {
+    "firstName": "Alice",
+    "lastName": "Martin",
+    "email": "alice.martin@example.com",
+    "password": "Exist!ngPass9"
+  }
+}

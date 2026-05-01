@@ -1,0 +1,23 @@
+# Dépendances Node.js
+node_modules/
+
+# Artefacts Playwright
+playwright-report/
+test-results/
+screenshots/
+
+# TypeScript compilé
+dist/
+*.js.map
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Variables d'environnement
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
