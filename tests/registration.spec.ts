@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { RegistrationPage } from '../pages/RegistrationPage';
 import testData from '../fixtures/testData.json';
+import { uniqueEmail } from '../utils/helpers';
 
 test.describe('User Registration Tests', () => {
 
@@ -13,8 +14,9 @@ test.describe('User Registration Tests', () => {
 
   // ─── Happy path ────────────────────────────────────────────────────────────
 
-  test('TC_001 - Valid registration resets the form', async ({ page }) => {
-    const { firstName, lastName, email, password } = testData.validUser;
+  test('TC_001 - Valid registration resets the form', async () => {
+    const { firstName, lastName, password } = testData.validUser;
+    const email = uniqueEmail('john.smith');
 
     await form.fillAndSubmit({ firstName, lastName, email, password, confirmPassword: password });
 
@@ -52,21 +54,25 @@ test.describe('User Registration Tests', () => {
     expect(msg.length).toBeGreaterThan(0);
   });
 
-  test('TC_005 - Mismatched passwords: confirmPassword validity check', async () => {
-    const { password } = testData.validUser;
+  test('TC_005 - Mismatched passwords prevents a successful submit', async () => {
+    const { firstName, lastName, password } = testData.validUser;
+    const email = uniqueEmail('mismatch');
 
+    await form.fillFirstName(firstName);
+    await form.fillLastName(lastName);
+    await form.fillEmail(email);
     await form.fillPassword(password);
     await form.confirmPassword('WrongPass!99');
+    await form.submit();
 
-    // confirmPassword uses a custom validity pattern or pattern attribute
-    // We verify the field value differs from password field
-    const pwVal  = await form.passwordInput.inputValue();
-    const cpVal  = await form.confirmPasswordInput.inputValue();
-    expect(pwVal).not.toBe(cpVal);
+    // The app may implement this via custom logic or constraints. Either way,
+    // a successful submit results in a full reset (observed behaviour).
+    await expect(form.firstNameInput).toHaveValue(firstName);
   });
 
-  test('TC_006 - First name accepts only valid characters', async ({ page }) => {
-    const { lastName, email, password } = testData.validUser;
+  test('TC_006 - First name with invalid characters is not accepted', async () => {
+    const { lastName, password } = testData.validUser;
+    const email = uniqueEmail('firstname');
 
     await form.fillFirstName('J0hn!');
     await form.fillLastName(lastName);
@@ -75,16 +81,16 @@ test.describe('User Registration Tests', () => {
     await form.confirmPassword(password);
     await form.submit();
 
-    // If the field has a pattern constraint, the form won't submit
     const firstNameInvalid = await form.isFieldInvalid(form.firstNameInput);
-    // Document behaviour — either invalid or not depending on app implementation
-    console.log(`TC_006 — firstName validity.valid=${!firstNameInvalid}`);
+    expect(firstNameInvalid).toBe(true);
+    await expect(form.firstNameInput).toHaveValue('J0hn!');
   });
 
   // ─── Known bugs ────────────────────────────────────────────────────────────
 
-  test('TC_003 - [BUG] Weak password is not rejected by the form', async ({ page }) => {
-    const { firstName, lastName, email } = testData.validUser;
+  test('TC_003 - [BUG] Weak password is not rejected by the form', async () => {
+    const { firstName, lastName } = testData.validUser;
+    const email = uniqueEmail('weakpass');
 
     await form.fillAndSubmit({
       firstName,
@@ -99,6 +105,61 @@ test.describe('User Registration Tests', () => {
     // Actual  : form submits and resets — no error shown.
     const passwordInvalid = await form.isFieldInvalid(form.passwordInput);
     expect(passwordInvalid).toBe(false); // documents the bug — should be true
+    await expect(form.firstNameInput).toHaveValue('');
+  });
+
+  test('TC_007 - Duplicate email behaviour is consistent', async () => {
+    const { firstName, lastName, password } = testData.validUser;
+    const email = uniqueEmail('duplicate');
+
+    await form.fillAndSubmit({
+      firstName,
+      lastName,
+      email,
+      password,
+      confirmPassword: password,
+    });
+    await expect(form.firstNameInput).toHaveValue('');
+
+    await form.fillAndSubmit({
+      firstName,
+      lastName,
+      email,
+      password,
+      confirmPassword: password,
+    });
+
+    // This challenge form does not appear to persist accounts server-side.
+    // We assert the observed "success = reset" behaviour is stable.
+    await expect(form.firstNameInput).toHaveValue('');
+  });
+
+  // ─── Edge cases ────────────────────────────────────────────────────────────
+
+  test('TC_008 - Email with surrounding whitespace is trimmed', async () => {
+    const { firstName, lastName, password } = testData.validUser;
+    const raw = `  ${uniqueEmail('spacey')}  `;
+
+    await form.fillFirstName(firstName);
+    await form.fillLastName(lastName);
+    await form.fillEmail(raw);
+    await form.fillPassword(password);
+    await form.confirmPassword(password);
+
+    const emailInvalid = await form.isFieldInvalid(form.emailInput);
+    expect(emailInvalid).toBe(false);
+
+    const actual = await form.emailInput.inputValue();
+    expect(actual).toBe(raw.trim());
+  });
+
+  test('TC_009 - Very long first name (256 chars) does not crash the page', async ({ page }) => {
+    await form.fillFirstName('A'.repeat(256));
+
+    // Page must still be responsive
+    await expect(form.firstNameInput).toBeVisible();
+    const value = await form.firstNameInput.inputValue();
+    expect(value.length).toBeLessThanOrEqual(256);
   });
 
   // ─── Optional fields ───────────────────────────────────────────────────────
@@ -114,8 +175,9 @@ test.describe('User Registration Tests', () => {
     await expect(form.genderPreferNotToSay).toBeVisible();
   });
 
-  test('TC_011 - Full registration with all optional fields', async ({ page }) => {
-    const { firstName, lastName, email, password } = testData.validUser;
+  test('TC_011 - Full registration with all optional fields', async () => {
+    const { firstName, lastName, password } = testData.validUser;
+    const email = uniqueEmail('full');
 
     await form.fillFirstName(firstName);
     await form.fillLastName(lastName);
@@ -131,32 +193,6 @@ test.describe('User Registration Tests', () => {
     await form.submit();
 
     await expect(form.firstNameInput).toHaveValue('');
-  });
-
-  // ─── Edge cases ────────────────────────────────────────────────────────────
-
-  test('TC_008 - Email with surrounding whitespace', async ({ page }) => {
-    const { firstName, lastName, password } = testData.validUser;
-
-    await form.fillFirstName(firstName);
-    await form.fillLastName(lastName);
-    await form.fillEmail('  john.smith@example.com  ');
-    await form.fillPassword(password);
-    await form.confirmPassword(password);
-    await form.submit();
-
-    // Check if browser trims whitespace (it usually does for type=email)
-    const emailInvalid = await form.isFieldInvalid(form.emailInput);
-    console.log(`TC_008 — email validity after whitespace: invalid=${emailInvalid}`);
-  });
-
-  test('TC_009 - Very long first name (256 chars) does not crash the page', async ({ page }) => {
-    await form.fillFirstName('A'.repeat(256));
-
-    // Page must still be responsive
-    await expect(form.firstNameInput).toBeVisible();
-    const value = await form.firstNameInput.inputValue();
-    expect(value.length).toBeLessThanOrEqual(256);
   });
 
 });

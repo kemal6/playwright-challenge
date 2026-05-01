@@ -1,7 +1,28 @@
 import { Page, Locator } from '@playwright/test';
 
 export class RegistrationPage {
-  private page: Page;
+  constructor(private readonly page: Page) {
+    // IDs confirmed via live DOM inspection on qa-assessment.pages.dev
+    this.firstNameInput = page.locator('#firstName');
+    this.lastNameInput = page.locator('#lastName');
+    this.emailInput = page.locator('#email');
+    this.passwordInput = page.locator('#password');
+    this.confirmPasswordInput = page.locator('#confirmPassword');
+
+    // The submit element is <input type="submit">, not <button>
+    this.submitBtn = page.locator('input[type="submit"]');
+
+    this.genderMale = page.locator('#male');
+    this.genderFemale = page.locator('#female');
+    this.genderPreferNotToSay = page.locator('#preferNotToSay');
+    this.dobInput = page.locator('#dob');
+    this.phoneInput = page.locator('#phone');
+    this.addressInput = page.locator('#address');
+    this.linkedInInput = page.locator('#linkedIn');
+    this.githubInput = page.locator('#github');
+
+    this.form = page.locator('form');
+  }
 
   // ── Required fields ───────────────────────────────────────────────────────
   readonly firstNameInput: Locator;
@@ -10,6 +31,7 @@ export class RegistrationPage {
   readonly passwordInput: Locator;
   readonly confirmPasswordInput: Locator;
   readonly submitBtn: Locator;
+  readonly form: Locator;
 
   // ── Optional fields ───────────────────────────────────────────────────────
   readonly genderMale: Locator;
@@ -21,31 +43,8 @@ export class RegistrationPage {
   readonly linkedInInput: Locator;
   readonly githubInput: Locator;
 
-  constructor(page: Page) {
-    this.page = page;
-
-    // IDs confirmed via live DOM inspection on qa-assessment.pages.dev
-    this.firstNameInput       = page.locator('#firstName');
-    this.lastNameInput        = page.locator('#lastName');
-    this.emailInput           = page.locator('#email');
-    this.passwordInput        = page.locator('#password');
-    this.confirmPasswordInput = page.locator('#confirmPassword');
-
-    // The submit element is <input type="submit">, not <button>
-    this.submitBtn = page.locator('input[type="submit"]');
-
-    this.genderMale          = page.locator('#male');
-    this.genderFemale        = page.locator('#female');
-    this.genderPreferNotToSay = page.locator('#preferNotToSay');
-    this.dobInput            = page.locator('#dob');
-    this.phoneInput          = page.locator('#phone');
-    this.addressInput        = page.locator('#address');
-    this.linkedInInput       = page.locator('#linkedIn');
-    this.githubInput         = page.locator('#github');
-  }
-
   async goto() {
-    await this.page.goto('https://qa-assessment.pages.dev/');
+    await this.page.goto('/');
   }
 
   async fillFirstName(name: string) {
@@ -105,6 +104,13 @@ export class RegistrationPage {
       const form = document.querySelector('form');
       return form ? form.checkValidity() : false;
     });
+  }
+
+  async isFormReset(): Promise<boolean> {
+    const first = await this.firstNameInput.inputValue();
+    const last = await this.lastNameInput.inputValue();
+    const email = await this.emailInput.inputValue();
+    return first === '' && last === '' && email === '';
   }
 
   async fillAndSubmit(opts: {

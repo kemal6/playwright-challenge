@@ -1,6 +1,6 @@
 # Test Automation Solution — Playwright + TypeScript
 
-End-to-end test suite for the [QA Assessment registration form](https://qa-assessment.pages.dev/), built with **Playwright**, **TypeScript**, and the **Page Object Model** pattern.
+Suite de tests end-to-end pour le formulaire d’inscription du challenge (`https://qa-assessment.pages.dev/`), construite avec **Playwright**, **TypeScript**, et le pattern **Page Object Model**.
 
 ---
 
@@ -82,9 +82,11 @@ The report opens in your browser and shows passed/failed tests, traces, screensh
 | TC_004 | Invalid email format | Email error visible |
 | TC_005 | Passwords do not match | Confirmation error visible |
 | TC_006 | Non-alphabetic first name | First-name error visible |
-| TC_007 | Already registered email | Duplicate email error visible |
+| TC_007 | Duplicate email | Behaviour is consistent (observed: form still accepts and resets) |
 | TC_008 | Email with whitespace | Form trims and accepts it |
 | TC_009 | First name > 255 chars | Error or graceful truncation |
+| TC_010 | Optional fields present | Fields visible in the DOM |
+| TC_011 | Full registration with optional fields | Form submits and resets |
 
 ---
 
@@ -101,6 +103,7 @@ The HTML report is uploaded as a workflow artifact and kept for **14 days**.
 | Ref | Description | Severity |
 |-----|-------------|----------|
 | TC_003 | Password strength policy is not enforced — passwords as short as `A1!` are accepted | High |
+| TC_007 | The form does not appear to validate “already registered email” (no persistence observed) | Medium |
 
 ---
 
